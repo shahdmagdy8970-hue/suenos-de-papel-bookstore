@@ -1,0 +1,7 @@
+.env
+venv/
+__pycache__/
+website_backup/
+make_admin.py
+website/static/uploads/avatars/
+*.zip

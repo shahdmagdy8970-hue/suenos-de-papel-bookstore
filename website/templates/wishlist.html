@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Your wishlist</h1>
+  {% for b in books %}<p><a href="{{ url_for('book_page', book_id=b.book_id) }}">{{ b.title }}</a>, {{ b.author }}, {{ "%.2f"|format(b.price) }} EGP</p>
+  {% else %}<p>Nothing saved yet. Open a book and add it to your wishlist.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>New password</h1>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="password" name="password" placeholder="8+ characters" minlength="8" required>
+    <button>Save password</button>
+  </form>
+</div>
+{% endblock %}

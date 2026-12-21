@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="me">
+  <div class="me-banner"></div>
+  <form method="post" action="{{ url_for('upload_avatar') }}" enctype="multipart/form-data" class="me-photo"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% if avatar %}<img class="avatar" src="{{ url_for('static', filename='uploads/avatars/' ~ avatar) }}" alt="Profile photo">
+    {% else %}<div class="avatar">{{ user.full_name[:1]|upper }}</div>{% endif %}
+    <label title="Change photo">📷<input type="file" name="image" accept="image/jpeg,image/png" onchange="this.form.submit()" aria-label="Change photo"></label>
+  </form>
+  <h1>{{ user.full_name }}</h1>
+  <p>{{ user.email }}</p>
+  <div class="me-stats">
+    <a href="{{ url_for('orders') }}"><strong>{{ stats.n }}</strong>Orders</a>
+    <span><strong>{{ "%.0f"|format(stats.total) }}</strong>EGP spent</span>
+    <a href="{{ url_for('wishlist') }}"><strong>♥</strong>Wishlist</a>
+  </div>
+  <details open name="me">
+    <summary>✏️ My details</summary>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Full name<input type="text" name="full_name" value="{{ user.full_name }}" required></label>
+      <label>Address<input type="text" name="address" value="{{ user.address or '' }}"></label>
+      <button>Save changes</button>
+    </form>
+  </details>
+  <details name="me">
+    <summary>🔒 Change password</summary>
+    <form method="post" action="{{ url_for('change_password') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Current password<input type="password" name="old_password" required></label>
+      <label>New password<input type="password" name="new_password" minlength="8" required></label>
+      <button>Change password</button>
+    </form>
+  </details>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Forgot password</h1>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="email" name="email" placeholder="Your Gmail" required>
+    <button>Send reset link</button>
+  </form>
+</div>
+{% endblock %}

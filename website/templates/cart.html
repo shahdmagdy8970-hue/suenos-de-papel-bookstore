@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Your cart</h1>
+{% if items %}
+<div class="detail">
+  <div class="card cart-list">
+    {% for item in items %}
+    <div class="cart-row">
+      {% set img = book_image(item.book_id) %}
+      {% if img %}<img src="{{ img }}" alt="">{% else %}<span class="mini"></span>{% endif %}
+      <div><strong>{{ item.title }}</strong><br>{{ "%.2f"|format(item.price) }} EGP, {{ item.stock_qty }} in stock</div>
+      <form method="post" action="{{ url_for('update_cart_item', cart_item_id=item.cart_item_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="number" name="quantity" value="{{ item.quantity }}" min="0" aria-label="Quantity">
+        <button class="secondary">Update</button>
+      </form>
+      <strong>{{ "%.2f"|format(item.price * item.quantity) }} EGP</strong>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card summary">
+    <h2>Order summary</h2>
+    <form method="get">
+      <input type="text" name="promo" value="{{ code }}" placeholder="Promo code">
+      <button class="secondary">Apply</button>
+    </form>
+    <p>Subtotal: {{ "%.2f"|format(subtotal) }} EGP</p>
+    <p>Discount: {{ "%.2f"|format(discount) }} EGP</p>
+    <p class="price">Total: {{ "%.2f"|format(subtotal - discount) }} EGP</p>
+    <form method="post" action="{{ url_for('checkout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="promo_code" value="{{ code }}">
+      <button>Place order</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="card"><p>Your cart is empty. <a href="{{ url_for('index') }}">Browse books</a></p></div>
+{% endif %}
+{% endblock %}

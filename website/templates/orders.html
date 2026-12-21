@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>My Past Orders</h2>
+  <table>
+    <thead>
+      <tr><th>Order ID</th><th>Promo</th><th>Subtotal</th><th>Discount</th><th>Total</th><th>Status</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td><a href="{{ url_for('order_page', order_id=o.order_id) }}">#{{ o.order_id }}</a></td>
+        <td>{{ o.promo_code or '-' }}</td>
+        <td>{{ "%.2f"|format(o.subtotal) }}</td>
+        <td>{{ "%.2f"|format(o.discount_amount) }}</td>
+        <td>{{ "%.2f"|format(o.total_amount) }}</td>
+        <td>{{ 'Cancelled' if o.status == 'CANCELLED' else ('With shipping company' if o.shipped_at else 'Being prepared') }}</td>
+        <td>{{ o.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

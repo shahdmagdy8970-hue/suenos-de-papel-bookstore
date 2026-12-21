@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid stats">
+  <div class="card">Total sales<strong>{{ "%.2f"|format(sales_summary.total_sales) }} EGP</strong></div>
+  <div class="card">Paid orders<strong>{{ sales_summary.orders_count }}</strong></div>
+</div>
+<div class="card">
+  <h3>Units sold per book</h3>
+  {% for r in best_sellers %}
+  <p>{{ r.title }}: {{ r.units_sold }}<span class="bar" style="width:{{ (100 * (r.units_sold|float) / (best_sellers[0].units_sold|float))|round }}%"></span></p>
+  {% else %}<p>No sales yet.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h3>Top Customers</h3>
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Orders</th><th>Total Spent</th></tr></thead>
+    <tbody>
+      {% for r in top_customers %}
+      <tr><td>{{ r.full_name }}</td><td>{{ r.email }}</td><td>{{ r.orders_count }}</td><td>{{ "%.2f"|format(r.total_spent) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Best Sellers</h3>
+  <table>
+    <thead><tr><th>Book</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+    <tbody>
+      {% for r in best_sellers %}
+      <tr><td>{{ r.title }}</td><td>{{ r.units_sold }}</td><td>{{ "%.2f"|format(r.revenue) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Pending Supplier Orders</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Supplier</th><th>Created At</th></tr></thead>
+    <tbody>
+      {% for r in pending_supplier_orders %}
+      <tr><td>#{{ r.sup_order_id }}</td><td>{{ r.supplier_name }}</td><td>{{ r.created_at }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Promo Code Usage</h3>
+  <table>
+    <thead><tr><th>Code</th><th>Discount %</th><th>Used / Max</th><th>Active</th></tr></thead>
+    <tbody>
+      {% for r in promo_usage %}
+      <tr><td>{{ r.code }}</td><td>{{ r.discount_pct }}%</td><td>{{ r.used_count }} / {{ r.max_uses }}</td><td>{{ 'Yes' if r.is_active else 'No' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

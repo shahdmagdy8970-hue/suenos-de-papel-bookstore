@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth">
+  <div class="auth-art">
+    <p class="name">Sueños de Papel</p>
+    <div class="ring big"><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Our logo"></div>
+    <p>A quiet corner for readers.</p>
+    {% include "_coffee.html" %}
+  </div>
+  <form method="post" class="auth-form"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <h1>Sign up</h1>
+    <label>Full name<input type="text" name="full_name" required></label>
+    <label>Email<input type="email" name="email" required></label>
+    <label>Password<input type="password" name="password" required></label>
+    <label>Address<input type="text" name="address"></label>
+
+    <label class="show"><input type="checkbox" onclick="this.form.password.type=this.checked?'text':'password'"> Show password</label>
+    <button>Create account</button>
+    <p>Have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="admin">
+<header class="admin-head">
+  <h1>Welcome, {{ user.full_name }}</h1>
+  <p>Manage the shelves of Sueños de Papel.</p>
+  <a href="{{ url_for('admin_orders') }}">Orders</a> <a href="{{ url_for('admin_reports') }}">Reports</a> <a href="#form">Add a book</a>
+</header>
+<div class="tiles">
+  <div>📚<strong data-count="{{ books|length }}">{{ books|length }}</strong>Books</div>
+  <div>📦<strong data-count="{% set n = namespace(v=0) %}{% for b in books %}{% set n.v = n.v + b.stock_qty %}{% endfor %}{{ n.v }}">{{ n.v }}</strong>Copies in stock</div>
+  <div>🚚<strong data-count="{{ supplier_orders|selectattr('status', 'equalto', 'PENDING')|list|length }}">{{ supplier_orders|selectattr('status', 'equalto', 'PENDING')|list|length }}</strong>Pending deliveries</div>
+  <div>🏷️<strong data-count="{{ promos|length }}">{{ promos|length }}</strong>Promo codes</div>
+</div>
+{% set low = books|selectattr('is_active')|list %}
+<nav class="tabs" aria-label="Admin sections">
+  <button type="button" data-go="stock">📚 Shelves</button>
+  <button type="button" data-go="add">✨ Add and edit</button>
+  <button type="button" data-go="orders">🚚 Supplier orders</button>
+  <button type="button" data-go="promos">🏷️ Promo codes</button>
+</nav>
+<div class="card" data-tab="stock">
+  <h2>Low stock</h2>
+  <ul>{% for b in low if b.stock_qty <= b.reorder_level %}<li><span class="badge-low">{{ b.title }}</span>: {{ b.stock_qty }} left</li>{% else %}<li>All books have enough stock.</li>{% endfor %}</ul>
+</div>
+<div class="card" data-tab="add">
+  <h2>New category or publisher</h2>
+  <div class="grid">
+    {% for kind, label in [('categories', 'category'), ('suppliers', 'publisher')] %}
+    <form method="post" action="{{ url_for('admin_add_name', kind=kind) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="text" name="name" placeholder="New {{ label }}" maxlength="100" required>
+      <button>Add {{ label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+<div class="card" data-tab="add">
+  <h2 id="form">{% if edit %}Edit {{ edit.title }}{% else %}Add a book{% endif %}</h2>
+  {% if edit %}<a href="{{ url_for('admin_dashboard') }}">Cancel and add a new book</a>{% endif %}
+  <form method="post" action="{{ url_for('admin_save_book') }}" class="grid"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="book_id" value="{{ edit.book_id if edit else '' }}">
+    <input type="text" name="isbn" value="{{ edit.isbn if edit else '' }}" placeholder="ISBN" required>
+    <input type="text" name="title" value="{{ edit.title if edit else '' }}" placeholder="Title" required>
+    <input type="text" name="author" value="{{ edit.author if edit else '' }}" placeholder="Author" required>
+    <select name="category_id" required>
+      {% for c in categories %}<option value="{{ c.category_id }}" {% if edit and edit.category_id == c.category_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <select name="supplier_id" required>
+      {% for s in suppliers %}<option value="{{ s.supplier_id }}" {% if edit and edit.supplier_id == s.supplier_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+    <input type="number" step="0.01" name="price" value="{{ edit.price if edit else '' }}" placeholder="Price" required>
+    <input type="number" name="stock_qty" value="{{ edit.stock_qty if edit else '' }}" placeholder="Stock Qty" required>
+    <input type="number" name="reorder_level" value="{{ edit.reorder_level if edit else '5' }}" placeholder="Reorder Level" required>
+    <button type="submit">Save Book</button>
+  </form>
+</div>
+
+<div class="card" data-tab="add">
+  <h2>Book image</h2>
+  <form method="post" action="{{ url_for('admin_book_image') }}" enctype="multipart/form-data" class="grid"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <select name="book_id" aria-label="Book" required>
+      {% for b in books %}<option value="{{ b.book_id }}">{{ b.title }}</option>{% endfor %}
+    </select>
+    <input type="file" name="image" accept="image/jpeg,image/png" required>
+    <button type="submit">Upload image</button>
+  </form>
+</div>
+
+<div class="card" data-tab="stock">
+  <h2>Stock & Reorder Management</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Title</th><th>Supplier</th><th>Price</th><th>Stock</th><th>Reorder At</th><th>Shop</th></tr>
+    </thead>
+    <tbody>
+      {% for b in books %}
+      <tr>
+        <td>{{ b.book_id }}</td>
+        <td>{{ b.title }}</td>
+        <td>{{ b.supplier_name }}</td>
+        <td>{{ "%.2f"|format(b.price) }}</td>
+        <td class="{% if b.stock_qty <= b.reorder_level %}badge-low{% endif %}">{{ b.stock_qty }}</td>
+        <td>{{ b.reorder_level }}</td>
+        <td>
+          <a href="{{ url_for('admin_dashboard', edit=b.book_id) }}#form">Edit</a>
+          <a href="{{ url_for('book_page', book_id=b.book_id) }}">Open</a>
+          <form method="post" action="{{ url_for('admin_edit_book', book_id=b.book_id, action='toggle') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="secondary">{{ 'Hide' if b.is_active else 'Show' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" data-tab="orders">
+  <h2>Create Supplier Order</h2>
+  <form method="post" action="{{ url_for('admin_create_supplier_order') }}" class="grid"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <select name="supplier_id" required>
+      {% for s in suppliers %}<option value="{{ s.supplier_id }}">{{ s.name }}</option>{% endfor %}
+    </select>
+    <select name="book_id" required>
+      {% for b in books %}<option value="{{ b.book_id }}">{{ b.title }}</option>{% endfor %}
+    </select>
+    <input type="number" name="quantity" placeholder="Quantity" min="1" required>
+    <input type="number" step="0.01" name="unit_cost" placeholder="Unit Cost" required>
+    <button type="submit">Reorder from Supplier</button>
+  </form>
+
+  <table>
+    <thead><tr><th>ID</th><th>Supplier</th><th>Status</th><th>Confirmed At</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for so in supplier_orders %}
+      <tr>
+        <td>#{{ so.sup_order_id }}</td>
+        <td>{{ so.supplier_name }}</td>
+        <td>{{ so.status }}</td>
+        <td>{{ so.confirmed_at or '-' }}</td>
+        <td>
+          {% if so.status == 'PENDING' %}
+            <form method="post" action="{{ url_for('admin_confirm_supplier_order', sup_order_id=so.sup_order_id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <button type="submit">Confirm Delivery</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" data-tab="promos">
+  <h2>Promo Codes</h2>
+  <form method="post" action="{{ url_for('admin_create_promo') }}" class="grid"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="text" name="code" placeholder="Code (e.g. SAVE15)" required>
+    <input type="number" step="0.01" name="discount_pct" placeholder="Discount %" required>
+    <input type="number" name="max_uses" placeholder="Max Uses" value="50" required>
+    <button type="submit">Create Promo</button>
+  </form>
+  <table>
+    <thead><tr><th>Code</th><th>Discount %</th><th>Used</th><th>Max</th><th>Active</th></tr></thead>
+    <tbody>
+      {% for p in promos %}
+      <tr>
+        <td>{{ p.code }}</td>
+        <td>{{ p.discount_pct }}%</td>
+        <td>{{ p.used_count }}</td>
+        <td>{{ p.max_uses }}</td>
+        <td>{{ 'Yes' if p.is_active else 'No' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</div>
+<script>
+const buttons = document.querySelectorAll('[data-go]');
+function openTab(name) {
+  document.querySelectorAll('.admin [data-tab]').forEach(c => c.hidden = c.dataset.tab !== name);
+  buttons.forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  try { sessionStorage.setItem('adminTab', name); } catch (e) {}
+}
+buttons.forEach(b => b.onclick = () => openTab(b.dataset.go));
+let start = 'stock';
+try { start = sessionStorage.getItem('adminTab') || start; } catch (e) {}
+if (location.search.includes('edit=') || location.hash === '#form') start = 'add';
+openTab(start);
+document.querySelector('.admin-head a[href="#form"]').onclick = () => openTab('add');
+</script>
+
+{% endblock %}

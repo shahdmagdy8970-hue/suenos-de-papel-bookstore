@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+{% if request.args.get('new') %}
+<div class="card done">
+  <h2>☕ Your order is confirmed</h2>
+  <p>Thank you. Enjoy your reading time.</p>
+  <a href="{{ url_for('index') }}">Continue browsing</a>
+</div>
+{% endif %}
+<div class="card">
+  <h1>Order #{{ order.order_id }}</h1>
+  <p>{{ order.created_at }}, {{ 'Cancelled' if order.status == 'CANCELLED' else ('With shipping company' if order.shipped_at else 'Being prepared') }}</p>
+  <table>
+    <tr><th>Book</th><th>Quantity</th><th>Unit price</th></tr>
+    {% for i in items %}<tr><td>{{ i.title }}</td><td>{{ i.quantity }}</td><td>{{ "%.2f"|format(i.unit_price) }}</td></tr>{% endfor %}
+  </table>
+  <p>Subtotal: {{ order.subtotal }}. Discount: {{ order.discount_amount }}.</p>
+  <p class="price">Total: {{ order.total_amount }} EGP</p>
+</div>
+{% endblock %}

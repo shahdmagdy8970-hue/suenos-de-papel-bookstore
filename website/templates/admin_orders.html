@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Orders</h1>
+<form method="get" class="search">
+  <input type="text" name="q" value="{{ q }}" placeholder="Order number or customer name" aria-label="Search orders">
+  <button>Search</button>
+</form>
+<div class="chips">
+  {% for key, label in [('todo', 'To prepare'), ('shipped', 'With shipping'), ('cancelled', 'Cancelled')] %}
+  <a href="{{ url_for('admin_orders', stage=key) }}" class="{{ 'on' if stage == key }}">{{ label }} ({{ counts[key] }})</a>
+  {% endfor %}
+</div>
+{% for o in orders %}
+<div class="card">
+  <h2>Order #{{ o.order_id }}</h2>
+  <p>{{ o.full_name }}, {{ o.address or "no address" }}<br>Ordered: {{ o.created_at }}{% if o.shipped_at %}<br>Sent: {{ o.shipped_at }}{% endif %}</p>
+  <ul>{% for i in o.lines %}<li>{{ i.title }} × {{ i.quantity }}</li>{% endfor %}</ul>
+  {% if o.status == "CANCELLED" %}<p class="badge-low">Cancelled</p>{% endif %}
+  <p class="price">{{ "%.2f"|format(o.total_amount) }} EGP</p>
+  {% if o.status == 'PAID' and not o.shipped_at %}
+  <form method="post" action="{{ url_for('admin_order_action', order_id=o.order_id, action='ship') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Done, send to shipping</button></form>
+  <form method="post" action="{{ url_for('admin_order_action', order_id=o.order_id, action='cancel') }}" onsubmit="return confirm('Cancel this order?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="secondary">Cancel order</button></form>
+  {% endif %}
+</div>
+{% else %}<div class="card"><p>No orders here.</p></div>{% endfor %}
+{% endblock %}
